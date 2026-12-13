@@ -1,1 +1,53 @@
-pico-sensor/laiska-frontend/package-lock.json
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editors and IDEs
+.vscode/
+.micropico
+.idea/
+*.code-workspace
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+.env.*
+.mypy_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+
+# Node.js
+node_modules/
+package-lock.json
+*.tsbuildinfo
+.vite/
+coverage/
+
+# Secrets and generated runtime files
+secrets/
+config.json
+wifi_config.json
+update.json
+new_version/
+
+# Local tooling and scratch files
+/tools/test.py
+
+# Logs and temporary files
+*.log
+*.swp
+*~
+
+# Go build artifacts
+*.test
+*.out
+*.exe
