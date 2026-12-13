@@ -17,28 +17,45 @@ type SensorMeta = {
 
 export default function Popup({ isOpen: isOpen, onClose: onClose }: PopupProps) {
   const handleReload = () => {
-    //window.location.reload();
-    // close the popup
     onClose();
-
   };
   const [data, setData] = useState<SensorMeta[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
+    if (!isOpen) return;
+
+    const controller = new AbortController();
+    let disposed = false;
+
     const fetchSensorMeta = async () => {
       try {
-        const response = await axios.get(API_URL + "/api/v1/sensor_meta");
-        setData(response.data);
-        setLoading(false);
+        const response = await axios.get(API_URL + "/api/v1/sensor_meta", {
+          signal: controller.signal,
+        });
+        if (!disposed) setData(response.data);
       } catch (error) {
-        console.error("Error fetching sensor meta:", error);
-        setLoading(false);
+        if (!disposed && !axios.isCancel(error)) {
+          console.error("Error fetching sensor meta:", error);
+        }
+      } finally {
+        if (!disposed) setLoading(false);
       }
     };
-    fetchSensorMeta();
-  }, []);
-  if (loading) return <div>Loading...</div>;
+    void fetchSensorMeta();
+
+    return () => {
+      disposed = true;
+      controller.abort();
+    };
+  }, [isOpen]);
   if (!isOpen) return null;
+  if (loading) return (
+    <div className="popup-overlay">
+      <div className="popup-content">
+        <div>Loading...</div>
+      </div>
+    </div>
+  );
   return (
     <div className="popup-overlay">
       <div className="popup-content">

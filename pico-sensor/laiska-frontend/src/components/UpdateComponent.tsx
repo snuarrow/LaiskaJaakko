@@ -6,8 +6,8 @@ import ProgressBar from "./ProgressBar";
 
 export default function UpdateComponent() {
   const [updatesAvailable, setUpdatesAvailable] = useState<boolean>(false);
-  const [currentVersion, setCurrentVersion] = useState<Number>(0);
-  const [remoteVersion, setRemoteVersion] = useState<Number>(0);
+  const [currentVersion, setCurrentVersion] = useState<number>(0);
+  const [remoteVersion, setRemoteVersion] = useState<number>(0);
   const [downloadOk, setDownloadOk] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [downloading, setDownloading] = useState<boolean>(false);
@@ -49,15 +49,15 @@ export default function UpdateComponent() {
               handleReload()
               break
             }
-          } catch (error) {
-
+          } catch {
+            // The device is temporarily unreachable while it resets.
           }
           await new Promise((resolve) => setTimeout(resolve, 1000));
         }
         console.error("update install error")
       }
       setTimeout(handleReady, 2000)
-    } catch (error) {
+    } catch {
       console.error("error while initiating install procedure")
     }
   }

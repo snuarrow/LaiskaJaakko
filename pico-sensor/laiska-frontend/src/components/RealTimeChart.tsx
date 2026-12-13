@@ -1,119 +1,127 @@
-import { useState, useEffect } from "react";
+import { memo, useMemo } from "react";
 import { Line } from "react-chartjs-2";
-import { Chart as ChartJS, registerables } from "chart.js";
-import { ChartOptions, TimeScaleOptions } from "chart.js";
+import {
+  Chart as ChartJS,
+  Filler,
+  LineController,
+  LineElement,
+  LinearScale,
+  PointElement,
+  TimeScale,
+  Tooltip,
+} from "chart.js";
+import type { ChartData, ChartOptions, Point, TimeScaleOptions } from "chart.js";
 import "chartjs-adapter-date-fns";
-import { API_URL } from "../config";
-import axios from "axios";
 
-ChartJS.register(...registerables);
+ChartJS.register(
+  Filler,
+  LineController,
+  LineElement,
+  LinearScale,
+  PointElement,
+  TimeScale,
+  Tooltip,
+);
 
 type RealTimeChartProps = {
-  //chartLabel: string;
   sensorIndex: number;
   min: number;
   max: number;
+  name: string;
+  type: string;
+  times: number[];
+  values: number[];
 };
 
 const xAxisOptions: Partial<TimeScaleOptions> = {
   type: "time",
-  // @ts-expect-error // This is a bug in the type definitions
+  // @ts-expect-error Chart.js adapter time options require fields omitted by these definitions
   time: {
     unit: "hour",
     displayFormats: {
       hour: "HH",
     },
   },
-  // @ts-expect-error // This is a bug in the type definitions
+  // @ts-expect-error Chart.js tick types do not preserve this Partial wrapper
   ticks: {
     maxTicksLimit: 7,
   },
   grid: {
-    color: 'rgba(255, 255, 255, 0.1)', // x-axis grid line color
-  }
+    color: "rgba(255, 255, 255, 0.1)",
+  },
 };
 
-export default function RealTimeChart({
+function RealTimeChart({
   sensorIndex,
   min,
   max,
+  name,
+  type,
+  times,
+  values,
 }: RealTimeChartProps) {
-  let initial_fetch_done = false;
-  const [chartData, setChartData] = useState({
-    labels: [],
-    datasets: [
-      {
-        fill: true,
-        label: "Loading...",
-        data: [],
-        pointRadius: 2,
+  const chartData = useMemo<ChartData<"line", Point[]>>(() => {
+    const label =
+      type === "MH-Moisture"
+        ? "Soil Moisture " + sensorIndex + ": " + name
+        : name;
+    return {
+      datasets: [
+        {
+          fill: true,
+          label,
+          data: times.map((timestamp, index) => ({
+            x: timestamp * 1000,
+            y: values[index],
+          })),
+          borderWidth: 1.5,
+          pointRadius: 0,
+          pointHoverRadius: 2,
+          tension: 0.1,
+          parsing: false,
+          normalized: true,
+          decimation: {
+            enabled: true,
+            algorithm: "lttb",
+            samples: 120,
+          },
+        },
+      ],
+    };
+  }, [name, sensorIndex, times, type, values]);
+
+  const chartOptions = useMemo<ChartOptions<"line">>(() => ({
+    animation: false,
+    responsive: true,
+    resizeDelay: 100,
+    normalized: true,
+    parsing: false,
+    events: [],
+    plugins: {
+      legend: {
+        display: false,
       },
-    ],
-  });
-  const [chartOptions, setChartOptions] = useState<ChartOptions<"line">>({
+      tooltip: {
+        enabled: false,
+      },
+    },
     scales: {
       y: {
         type: "linear",
-        min: min,
-        max: max,
+        min,
+        max,
         grid: {
-          color: 'rgba(255, 255, 255, 0.1)', // x-axis grid line color
-        }
+          color: "rgba(255, 255, 255, 0.1)",
+        },
+        ticks: {
+          maxTicksLimit: 5,
+        },
       },
       x: xAxisOptions,
     },
-  });
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const response = await axios.get(
-          API_URL + "/api/v1/sensor_data?sensor_index=" + sensorIndex,
-        );
-        const dateTimes = response.data.times
-          .map((ts: number) => ts * 1000)
-          .map((ts: number) => new Date(ts));
-        const label =
-          response.data.type === "MH-Moisture"
-            ? "Soil Moisture " + sensorIndex + ": " + response.data.name
-            : response.data.name;
-        setChartData(() => ({
-          labels: dateTimes,
-          datasets: [
-            {
-              fill: true,
-              label: label,
-              data: response.data.values,
-              pointRadius: 2,
-            },
-          ],
-        }));
-        setChartOptions(() => ({
-          scales: {
-            y: {
-              type: "linear",
-              min: min,
-              max: max,
-              grid: {
-                color: 'rgba(255, 255, 255, 0.1)', // x-axis grid line color
-              }
-            },
-            x: xAxisOptions,
-          },
-        }));
-      } catch (error) {
-        console.error("Error fetching data:", error);
-      }
-    };
-    if (initial_fetch_done === false) {
-      initial_fetch_done = true;
-      setTimeout(() => {
-        fetchData();
-      }, 500 * sensorIndex); // Delay the initial fetch to avoid overloading the microcontroller
-    }
-    const interval = setInterval(() => {
-      fetchData();
-    }, 60000);
-    return () => clearInterval(interval);
-  }, []);
+  }), [max, min]);
+
   return <Line data={chartData} options={chartOptions} />;
 }
+
+export default memo(RealTimeChart);

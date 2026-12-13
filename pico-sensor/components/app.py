@@ -66,13 +66,11 @@ def get_meta(request: Request) -> Tuple[str, int]:
     return dumps(sensor_meta), 200
 
 
-@app.route("/api/v1/sensor_data", methods=["GET"])  # type: ignore
-def get_data(request: Request) -> Tuple[str, int]:
-    sensor_index = int(request.args.get("sensor_index", 0))
+def get_sensor_data(sensor_index: int) -> dict:
     sensor_monitor = sensors.get_sensor(index=sensor_index)
     try:
         name = sensor_monitor.sensor.name  # type: ignore
-    except:
+    except AttributeError:
         name = sensor_monitor.history.sensor_type
     sensor_data = sensor_monitor.get_data()
     sensor = sensor_monitor.get_sensor()
@@ -81,14 +79,11 @@ def get_data(request: Request) -> Tuple[str, int]:
     for elem in sensor_data:
         if elem[1] < 1282542159:
             continue
-        try:
-            values.append(elem[0])
-            times.append(elem[1])
-        except:
-            pass
+        values.append(elem[0])
+        times.append(elem[1])
 
     min, max = sensor.limits()
-    response_data = {
+    return {
         "index": sensor_index,
         "name": name,
         "type": sensor_monitor.history.sensor_type,
@@ -97,6 +92,23 @@ def get_data(request: Request) -> Tuple[str, int]:
         "min": min,
         "max": max,
     }
+
+
+@app.route("/api/v1/sensor_data", methods=["GET"])  # type: ignore
+def get_data(request: Request) -> Tuple[str, int]:
+    sensor_index_arg = request.args.get("sensor_index")
+    if sensor_index_arg is None:
+        response_data = [
+            get_sensor_data(sensor_index)
+            for sensor_index in range(len(sensors.sensor_monitors_by_index))
+        ]
+        return dumps(response_data), 200
+
+    try:
+        sensor_index = int(sensor_index_arg)
+    except (TypeError, ValueError):
+        return dumps({"error": "invalid sensor_index"}), 400
+    response_data = get_sensor_data(sensor_index)
     return dumps(response_data), 200
 
 

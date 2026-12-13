@@ -14,20 +14,22 @@ export default function ProgressBar({ duration: duration, description: descripti
   const [progress, setProgress] = useState<number>(0);
 
   useEffect(() => {
-    if (progress < 100) {
-      const interval = setInterval(() => {
-        setProgress((prev) => Math.min(prev + 100 / duration, 100));
-      }, 1000); // update every second
+    const interval = window.setInterval(() => {
+      setProgress((prev) => {
+        const next = Math.min(prev + 100 / duration, 100);
+        if (next >= 100) window.clearInterval(interval);
+        return next;
+      });
+    }, 1000);
 
-      return () => clearInterval(interval);
-    }
-  }, [progress, duration]);
+    return () => window.clearInterval(interval);
+  }, [duration]);
 
-  
-
-  if (progress == 100) {
-    setTimeout(reloadWrapper, 1000);
-  }
+  useEffect(() => {
+    if (progress < 100) return;
+    const timeout = window.setTimeout(reloadWrapper, 1000);
+    return () => window.clearTimeout(timeout);
+  }, [progress]);
 
   return (
     <div className="progress-bar-container">
